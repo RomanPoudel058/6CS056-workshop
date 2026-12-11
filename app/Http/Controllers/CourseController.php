@@ -19,8 +19,8 @@ class CourseController extends Controller
 
         return view('course.list', [
             'courses' => $user->role === 'admin'
-                ? Course::latest()->get()
-                : $user->courses()->latest()->get(),
+                ? Course::orderBy('id')->get()
+                : $user->courses()->orderBy('id')->get(),
         ]);
     }
 
