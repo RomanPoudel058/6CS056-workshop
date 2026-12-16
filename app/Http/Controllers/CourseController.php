@@ -6,6 +6,7 @@ use App\Http\Requests\StoreCourseRequest;
 use App\Http\Requests\UpdateCourseRequest;
 use App\Models\Course;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -13,6 +14,29 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
+    public function search(Request $request): JsonResponse
+    {
+        $user = $this->authenticatedUser($request);
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+        $searchTerm = trim($validated['search'] ?? '');
+
+        $courses = $user->role === 'admin'
+            ? Course::query()
+            : $user->courses();
+
+        if ($searchTerm !== '') {
+            $courses->whereLike('name', "%{$searchTerm}%");
+        }
+
+        return response()->json(
+            $courses
+                ->orderBy('id')
+                ->get(['id', 'name', 'duration', 'fee', 'difficulty', 'is_active'])
+        );
+    }
+
     public function index(Request $request): View
     {
         $user = $this->authenticatedUser($request);
