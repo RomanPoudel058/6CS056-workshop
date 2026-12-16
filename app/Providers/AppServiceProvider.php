@@ -2,7 +2,14 @@
 
 namespace App\Providers;
 
+use App\Models\Course;
+use App\Models\User;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -19,6 +26,15 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::define('manage-course', function (User $user, Course $course): bool {
+            return $user->role === 'admin' || $user->id === $course->user_id;
+        });
+
+        RateLimiter::for('login', function (Request $request): Limit {
+            $email = $request->input('email');
+            $email = is_string($email) ? Str::lower($email) : '';
+
+            return Limit::perMinute(5)->by(Str::transliterate($email.'|'.$request->ip()));
+        });
     }
 }
