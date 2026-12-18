@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreStudentRequest;
 use App\Http\Requests\UpdateStudentRequest;
 use App\Models\Student;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class StudentController extends Controller
 {
-    private const STUDENTS_PER_PAGE = 10;
+    private const STUDENTS_PER_PAGE = 6;
 
     public function index(): View
     {
@@ -20,32 +21,32 @@ class StudentController extends Controller
 
     public function data(Request $request): JsonResponse
     {
-        $validated = $request->validate([
+        return $this->search($request);
+    }
+
+    public function search(Request $request): JsonResponse
+    {
+        $search = $request->query('search', '');
+        $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
-        $searchTerm = trim($validated['search'] ?? '');
-        $currentPage = (int) ($validated['page'] ?? 1);
-        $studentsQuery = Student::query();
+        $search = trim((string) $search);
 
-        if ($searchTerm !== '') {
-            $studentsQuery->whereLike('name', "%{$searchTerm}%");
-        }
+        $students = Student::query()
+            ->select(['id', 'name', 'email', 'phone'])
+            ->when($search !== '', function (Builder $query) use ($search): void {
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->where('name', 'LIKE', "%{$search}%")
+                        ->orWhere('email', 'LIKE', "%{$search}%")
+                        ->orWhere('phone', 'LIKE', "%{$search}%");
+                });
+            })
+            ->orderBy('id', 'asc')
+            ->paginate(self::STUDENTS_PER_PAGE)
+            ->withQueryString();
 
-        $totalStudents = (clone $studentsQuery)->count();
-        $lastPage = max(1, (int) ceil($totalStudents / self::STUDENTS_PER_PAGE));
-        $currentPage = min($currentPage, $lastPage);
-        $students = $studentsQuery
-            ->orderBy('id')
-            ->skip(($currentPage - 1) * self::STUDENTS_PER_PAGE)
-            ->take(self::STUDENTS_PER_PAGE)
-            ->get(['id', 'name', 'email', 'phone']);
-
-        return response()->json([
-            'students' => $students,
-            'current_page' => $currentPage,
-            'last_page' => $lastPage,
-        ]);
+        return response()->json($students);
     }
 
     public function create()

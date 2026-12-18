@@ -41,7 +41,7 @@
     </div>
 
     <script>
-        const studentDataUrl = {{ \Illuminate\Support\Js::from(route('students.data')) }};
+        const studentSearchUrl = {{ \Illuminate\Support\Js::from(route('students.search')) }};
         const studentShowUrlTemplate = {{ \Illuminate\Support\Js::from(route('students.show', ['student' => '__STUDENT_ID__'])) }};
         const studentEditUrlTemplate = {{ \Illuminate\Support\Js::from(route('students.edit', ['student' => '__STUDENT_ID__'])) }};
         const studentDeleteUrlTemplate = {{ \Illuminate\Support\Js::from(route('students.destroy', ['student' => '__STUDENT_ID__'])) }};
@@ -49,7 +49,8 @@
         const studentTableBody = document.querySelector('#student-table-body');
         const studentLoadError = document.querySelector('#student-load-error');
         let currentStudentPage = 1;
-        let lastStudentPage = 1;
+        let nextStudentPageUrl = null;
+        let previousStudentPageUrl = null;
         let studentController = null;
         let studentSearchTimeout = null;
 
@@ -65,14 +66,14 @@
             return String(value ?? '').replace(/[&<>"']/g, (character) => charactersToEscape[character]);
         }
 
-        function renderStudents(data) {
-            if (data.students.length === 0) {
+        function renderStudents(students) {
+            if (students.length === 0) {
                 return '<tr><td colspan="5" style="text-align: center;">No students found.</td></tr>';
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
 
-            return data.students.map((student) => {
+            return students.map((student) => {
                 const studentId = encodeURIComponent(student.id);
                 const showUrl = studentShowUrlTemplate.replace('__STUDENT_ID__', studentId);
                 const editUrl = studentEditUrlTemplate.replace('__STUDENT_ID__', studentId);
@@ -98,19 +99,16 @@
             }).join('');
         }
 
-        function updateStudentPagination(currentPage, lastPage) {
-            document.querySelector('#student-previous').disabled = currentPage === 1;
-            document.querySelector('#student-next').disabled = currentPage === lastPage;
-            document.querySelector('#student-page').textContent = `Page ${currentPage}`;
+        function updateStudentPagination(data) {
+            currentStudentPage = data.current_page;
+            nextStudentPageUrl = data.next_page_url;
+            previousStudentPageUrl = data.prev_page_url;
+            document.querySelector('#student-previous').disabled = previousStudentPageUrl === null;
+            document.querySelector('#student-next').disabled = nextStudentPageUrl === null;
+            document.querySelector('#student-page').textContent = `Page ${currentStudentPage}`;
         }
 
-        async function loadStudents(page = 1) {
-            if (studentController !== null) {
-                studentController.abort();
-            }
-
-            const controller = new AbortController();
-            studentController = controller;
+        function studentPageUrl(page) {
             const query = new URLSearchParams({ page: String(page) });
             const search = studentSearchInput.value.trim();
 
@@ -118,14 +116,25 @@
                 query.set('search', search);
             }
 
+            return `${studentSearchUrl}?${query.toString()}`;
+        }
+
+        async function loadStudents(url) {
+            if (studentController !== null) {
+                studentController.abort();
+            }
+
+            const controller = new AbortController();
+            studentController = controller;
+
             try {
-                const response = await fetch(`${studentDataUrl}?${query.toString()}`, {
+                const response = await fetch(url, {
                     headers: { Accept: 'application/json' },
                     signal: controller.signal
                 });
 
                 if (!response.ok) {
-                    throw new Error(`Student loading failed with status ${response.status}.`);
+                    throw new Error(`Student search failed with status ${response.status}.`);
                 }
 
                 const data = await response.json();
@@ -134,10 +143,8 @@
                     return;
                 }
 
-                currentStudentPage = data.current_page;
-                lastStudentPage = data.last_page;
-                studentTableBody.innerHTML = renderStudents(data);
-                updateStudentPagination(currentStudentPage, lastStudentPage);
+                studentTableBody.innerHTML = renderStudents(data.data);
+                updateStudentPagination(data);
                 studentLoadError.hidden = true;
                 studentLoadError.textContent = '';
             } catch (error) {
@@ -155,18 +162,18 @@
         }
 
         document.addEventListener('DOMContentLoaded', function () {
-            loadStudents(1);
+            loadStudents(studentPageUrl(1));
         });
 
         document.querySelector('#student-next').addEventListener('click', function () {
-            if (currentStudentPage < lastStudentPage) {
-                loadStudents(currentStudentPage + 1);
+            if (nextStudentPageUrl !== null) {
+                loadStudents(nextStudentPageUrl);
             }
         });
 
         document.querySelector('#student-previous').addEventListener('click', function () {
-            if (currentStudentPage > 1) {
-                loadStudents(currentStudentPage - 1);
+            if (previousStudentPageUrl !== null) {
+                loadStudents(previousStudentPageUrl);
             }
         });
 
@@ -178,7 +185,11 @@
                 studentController = null;
             }
 
-            studentSearchTimeout = setTimeout(() => loadStudents(1), 300);
+            nextStudentPageUrl = null;
+            previousStudentPageUrl = null;
+            document.querySelector('#student-previous').disabled = true;
+            document.querySelector('#student-next').disabled = true;
+            studentSearchTimeout = setTimeout(() => loadStudents(studentPageUrl(1)), 300);
         });
     </script>
 @endsection
