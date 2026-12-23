@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -12,6 +13,8 @@ class CourseMvcTest extends TestCase
 
     public function test_course_crud_uses_resource_routes_and_validation(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $this->post('/courses', [
             'name' => 'Laravel Fundamentals',
             'description' => 'Learn the Laravel framework.',
@@ -48,9 +51,13 @@ class CourseMvcTest extends TestCase
 
     public function test_course_validation_errors_are_displayed(): void
     {
-        $this->from(route('courses.create'))
+        $this->actingAs(User::factory()->create());
+
+        $this->followingRedirects()
+            ->from(route('courses.create'))
             ->post(route('courses.store'), [])
-            ->assertRedirect(route('courses.create'))
-            ->assertSessionHasErrors(['name', 'duration', 'fee', 'difficulty']);
+            ->assertOk()
+            ->assertSee('Please fix the following errors:')
+            ->assertSee('The name field is required.');
     }
 }

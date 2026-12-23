@@ -3,41 +3,53 @@
 @section('title', 'Students')
 
 @section('content')
-    <h1>Students</h1>
+    <div class="space-y-6">
+        <header class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Students</h1>
+                <p class="mt-2 text-sm text-gray-600">Search and manage student profiles.</p>
+            </div>
+            <a href="{{ route('students.create') }}" class="inline-flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-700 sm:w-auto">
+                Add Student
+            </a>
+        </header>
 
-    <a href="{{ route('students.create') }}">Create Student</a>
-    <br><br>
+        <section class="rounded-lg border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="max-w-xl space-y-1.5">
+                <label for="student-search" class="block text-sm font-medium text-gray-700">Search Students</label>
+                <input
+                    type="search"
+                    id="student-search"
+                    maxlength="255"
+                    placeholder="Search students..."
+                    class="block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 focus:outline-none"
+                >
+            </div>
+            <p id="student-load-error" class="mt-3 text-sm text-red-600" role="alert" hidden></p>
+        </section>
 
-    <div class="form-group">
-        <label for="student-search">Search Students</label>
-        <input
-            type="search"
-            id="student-search"
-            maxlength="255"
-            placeholder="Search students..."
-        >
-    </div>
-    <p id="student-load-error" role="alert" hidden></p>
+        <div class="overflow-x-auto rounded-lg border border-gray-200 bg-white shadow-sm">
+            <table class="w-full min-w-[680px] border-collapse text-left text-sm">
+                <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <tr>
+                        <th class="whitespace-nowrap px-4 py-3">ID</th>
+                        <th class="whitespace-nowrap px-4 py-3">Name</th>
+                        <th class="whitespace-nowrap px-4 py-3">Email</th>
+                        <th class="whitespace-nowrap px-4 py-3">Phone</th>
+                        <th class="whitespace-nowrap px-4 py-3">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="student-table-body" class="divide-y divide-gray-200">
+                    {{-- Students will be loaded using Fetch API. --}}
+                </tbody>
+            </table>
+        </div>
 
-    <table border="1" cellpadding="10">
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-        <tbody id="student-table-body">
-            {{-- Students will be loaded using Fetch API. --}}
-        </tbody>
-    </table>
-
-    <div id="student-pagination">
-        <button type="button" id="student-previous" disabled>Previous</button>
-        <span id="student-page">Page 1</span>
-        <button type="button" id="student-next" disabled>Next</button>
+        <div id="student-pagination" class="flex flex-wrap items-center justify-center gap-3">
+            <button type="button" id="student-previous" disabled class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
+            <span id="student-page" class="text-sm font-medium text-gray-600">Page 1</span>
+            <button type="button" id="student-next" disabled class="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50">Next</button>
+        </div>
     </div>
 
     <script>
@@ -68,7 +80,7 @@
 
         function renderStudents(students) {
             if (students.length === 0) {
-                return '<tr><td colspan="5" style="text-align: center;">No students found.</td></tr>';
+                return '<tr><td colspan="5" class="px-4 py-8 text-center text-sm text-gray-500">No students found.</td></tr>';
             }
 
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? '';
@@ -80,19 +92,21 @@
                 const deleteUrl = studentDeleteUrlTemplate.replace('__STUDENT_ID__', studentId);
 
                 return `
-                    <tr>
-                        <td>${escapeHtml(student.id)}</td>
-                        <td>${escapeHtml(student.name)}</td>
-                        <td>${escapeHtml(student.email)}</td>
-                        <td>${escapeHtml(student.phone)}</td>
-                        <td>
-                            <a href="${escapeHtml(showUrl)}">View</a>
-                            <a href="${escapeHtml(editUrl)}">Edit</a>
-                            <form action="${escapeHtml(deleteUrl)}" method="POST" style="display:inline" onsubmit="return confirm('Are you sure you want to delete this record?')">
+                    <tr class="transition-colors hover:bg-gray-50">
+                        <td class="whitespace-nowrap px-4 py-3 text-gray-600">${escapeHtml(student.id)}</td>
+                        <td class="whitespace-nowrap px-4 py-3 font-medium text-gray-900">${escapeHtml(student.name)}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-gray-700">${escapeHtml(student.email)}</td>
+                        <td class="whitespace-nowrap px-4 py-3 text-gray-700">${escapeHtml(student.phone)}</td>
+                        <td class="whitespace-nowrap px-4 py-3">
+                            <div class="flex items-center gap-2">
+                            <a class="rounded px-2 py-1 font-medium text-blue-700 hover:bg-blue-50" href="${escapeHtml(showUrl)}">View</a>
+                            <a class="rounded px-2 py-1 font-medium text-gray-700 hover:bg-gray-100" href="${escapeHtml(editUrl)}">Edit</a>
+                            <form class="inline" action="${escapeHtml(deleteUrl)}" method="POST" onsubmit="return confirm('Are you sure you want to delete this record?')">
                                 <input type="hidden" name="_token" value="${escapeHtml(csrfToken)}" autocomplete="off">
                                 <input type="hidden" name="_method" value="DELETE">
-                                <button type="submit">Delete</button>
+                                <button class="rounded px-2 py-1 font-medium text-red-700 hover:bg-red-50" type="submit">Delete</button>
                             </form>
+                            </div>
                         </td>
                     </tr>
                 `;

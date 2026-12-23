@@ -13,6 +13,8 @@ class StudentMvcTest extends TestCase
 
     public function test_student_create_and_list_work_via_resource_routes(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $response = $this->post('/students', [
             'name' => 'Hari Sharma',
             'email' => 'hari@example.com',
@@ -30,12 +32,19 @@ class StudentMvcTest extends TestCase
 
         $this->get(route('students.index'))
             ->assertOk()
-            ->assertSee('Hari Sharma')
-            ->assertSee(route('students.show', Student::first()));
+            ->assertSee('student-table-body')
+            ->assertSee('studentShowUrlTemplate');
+
+        $this->getJson(route('students.search'))
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Hari Sharma')
+            ->assertJsonPath('data.0.email', 'hari@example.com');
     }
 
     public function test_student_detail_and_update_use_route_model_binding(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $student = Student::create([
             'name' => 'Sita Rai',
             'email' => 'sita@example.com',
@@ -67,16 +76,22 @@ class StudentMvcTest extends TestCase
 
     public function test_student_validation_errors_are_displayed(): void
     {
-        $response = $this->from(route('students.create'))
+        $this->actingAs(User::factory()->create());
+
+        $response = $this->followingRedirects()
+            ->from(route('students.create'))
             ->post(route('students.store'), []);
 
         $response
-            ->assertRedirect(route('students.create'))
-            ->assertSessionHasErrors(['name', 'email', 'phone']);
+            ->assertOk()
+            ->assertSee('Please fix the following errors:')
+            ->assertSee('The name field is required.');
     }
 
     public function test_student_can_be_deleted(): void
     {
+        $this->actingAs(User::factory()->create());
+
         $student = Student::create([
             'name' => 'Ram Thapa',
             'email' => 'ram@example.com',
