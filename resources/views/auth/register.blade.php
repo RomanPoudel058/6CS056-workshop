@@ -3,57 +3,35 @@
 @section('title', 'Student Registration')
 
 @section('content')
-    <h1>Student Registration</h1>
+    <div class="mx-auto w-full max-w-md space-y-6">
+        <header class="text-center">
+            <h1 class="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">Student Registration</h1>
+            <p class="mt-2 text-sm text-gray-600">Create an account to get started.</p>
+        </header>
 
-    @include('partials.errors')
+        @include('partials.errors')
 
-    <form action="{{ route('register.store') }}" method="POST">
-        @csrf
+        <section class="rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:p-8">
+            <form action="{{ route('register.store') }}" method="POST" class="space-y-5">
+                @csrf
 
-        <div>
-            <label for="name">Name</label>
-            <input type="text" id="name" name="name" value="{{ old('name') }}" autocomplete="name" required>
-        </div>
-        <br>
+                <x-form-input label="Name" name="name" autocomplete="name" required />
+                <x-form-input label="Email" name="email" type="email" autocomplete="email" required />
+                <x-form-input label="Phone" name="phone" type="text" autocomplete="tel" required />
+                <x-form-textarea label="Address" name="address" rows="3" />
+                <x-form-input label="Date of Birth" name="date_of_birth" type="date" />
+                <x-form-input label="Password" name="password" type="password" autocomplete="new-password" required />
+                <x-form-input label="Confirm Password" name="password_confirmation" type="password" autocomplete="new-password" required />
 
-        <div>
-            <label for="email">Email</label>
-            <input type="email" id="email" name="email" value="{{ old('email') }}" autocomplete="email" required>
-        </div>
-        <br>
+                <button type="submit" class="inline-flex w-full items-center justify-center rounded-md bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
+                    Register
+                </button>
+            </form>
+        </section>
 
-        <div>
-            <label for="phone">Phone</label>
-            <input type="text" id="phone" name="phone" value="{{ old('phone') }}" autocomplete="tel" required>
-        </div>
-        <br>
-
-        <div>
-            <label for="address">Address</label>
-            <textarea id="address" name="address">{{ old('address') }}</textarea>
-        </div>
-        <br>
-
-        <div>
-            <label for="date_of_birth">Date of Birth</label>
-            <input type="date" id="date_of_birth" name="date_of_birth" value="{{ old('date_of_birth') }}">
-        </div>
-        <br>
-
-        <div>
-            <label for="password">Password</label>
-            <input type="password" id="password" name="password" autocomplete="new-password" required>
-        </div>
-        <br>
-
-        <div>
-            <label for="password_confirmation">Confirm Password</label>
-            <input type="password" id="password_confirmation" name="password_confirmation" autocomplete="new-password" required>
-        </div>
-        <br>
-
-        <button type="submit">Register</button>
-    </form>
-
-    <p>Already registered? <a href="{{ route('login') }}">Log in</a></p>
+        <p class="text-center text-sm text-gray-600">
+            Already registered?
+            <a href="{{ route('login') }}" class="font-medium text-blue-700 underline-offset-4 hover:text-blue-800 hover:underline">Log in</a>
+        </p>
+    </div>
 @endsection

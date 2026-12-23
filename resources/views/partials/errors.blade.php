@@ -1,8 +1,8 @@
-@if($errors->any())
-    <div style="color: red;">
-        <h3>Please fix the following errors:</h3>
-        <ul>
-            @foreach($errors->all() as $error)
+@if ($errors->any())
+    <div class="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <h2 class="font-semibold">Please fix the following errors:</h2>
+        <ul class="mt-2 list-inside list-disc space-y-1">
+            @foreach ($errors->all() as $error)
                 <li>{{ $error }}</li>
             @endforeach
         </ul>
