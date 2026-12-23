@@ -25,5 +25,9 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+<<<<<<< HEAD
 *.sqlite*
-workshop6-*.png
+=======
+composer.lock
+composer.json
+>>>>>>> Workshop3
